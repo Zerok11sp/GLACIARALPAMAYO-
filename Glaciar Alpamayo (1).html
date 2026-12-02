@@ -1,0 +1,2119 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLACIAR ALPAMAYO | Plataforma Educativa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Variables y tokens de diseño oscuro minimalista (#091316) */
+    :root {
+      --bg-deep: #091316;
+      --surface-card: #0f1d22;
+      --surface-elevated: #14262c;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-serif-display {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* Fondo atmosférico de alta montaña en tonos oscuros */
+    .alpine-dark-bg {
+      background: radial-gradient(circle at 50% -10%, #132830 0%, #091316 55%, #060d0f 100%);
+    }
+
+    /* Transiciones suaves entre vistas */
+    .screen {
+      transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen-hidden {
+      display: none !important;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+
+    .screen-active {
+      display: flex;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Animación de acordeón suave para la pestaña de la ruleta */
+    .roulette-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+      opacity: 0;
+    }
+
+    .roulette-drawer.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .roulette-drawer-inner {
+      overflow: hidden;
+    }
+
+    /* Flotación sutil de la cumbre en la pantalla de carga */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .float-slow {
+      animation: gentleFloat 6.5s ease-in-out infinite;
+    }
+
+    .wheel-pointer {
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+    }
+
+    /* Barra de desplazamiento minimalista */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #091316;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #1e353d;
+      border-radius: 9999px;
+    }
+
+    /* Decoración de alta montaña: partículas de escarcha/nieve sutiles */
+    .frost-field {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .frost-flake {
+      position: absolute;
+      top: -12px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(224, 242, 254, 0.85) 0%, rgba(125, 211, 252, 0.15) 70%, transparent 100%);
+      animation: frostFall linear infinite;
+    }
+
+    @keyframes frostFall {
+      0% {
+        transform: translate3d(0, -14px, 0) scale(0.85);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.7;
+      }
+      85% {
+        opacity: 0.45;
+      }
+      100% {
+        transform: translate3d(var(--drift-x, 18px), 105vh, 0) scale(1.1);
+        opacity: 0;
+      }
+    }
+
+    /* Marca de agua discreta "5°t C JBG" sin bloquear clics ni lectura */
+    .watermark-stamp {
+      position: fixed;
+      bottom: 4.5rem;
+      left: 1rem;
+      z-index: 25;
+      pointer-events: none;
+      user-select: none;
+      padding: 0.3rem 0.7rem;
+      border-radius: 9999px;
+      background: rgba(9, 19, 22, 0.55);
+      border: 1px solid rgba(186, 230, 253, 0.12);
+      color: rgba(226, 232, 240, 0.34);
+      font-size: clamp(0.625rem, 1.4vw, 0.75rem);
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      backdrop-filter: blur(4px);
+    }
+
+    .watermark-grid-pattern {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.025;
+      background-image: repeating-linear-gradient(
+        -28deg,
+        transparent,
+        transparent 150px,
+        rgba(241, 245, 249, 0.8) 150px,
+        rgba(241, 245, 249, 0.8) 151px
+      );
+    }
+
+    /* Mascota interactiva arrastrable ("Apu Mascot") */
+    #alpamayoMascotWrapper {
+      position: fixed;
+      left: 1rem;
+      top: 5.5rem;
+      z-index: 45;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .mascot-avatar-btn {
+      width: clamp(3.4rem, 8vw, 4.25rem);
+      height: clamp(3.4rem, 8vw, 4.25rem);
+      border-radius: 1.35rem;
+      background: linear-gradient(145deg, #132c35 0%, #0b181c 100%);
+      border: 1px solid rgba(125, 211, 252, 0.32);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 20px rgba(56, 189, 248, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mascot-avatar-btn:hover {
+      border-color: rgba(125, 211, 252, 0.65);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), 0 0 26px rgba(56, 189, 248, 0.22);
+    }
+
+    .mascot-avatar-btn:active,
+    .mascot-dragging .mascot-avatar-btn {
+      cursor: grabbing;
+      transform: scale(1.06);
+    }
+  </style>
+</head>
+<body class="alpine-dark-bg min-h-screen flex flex-col justify-between antialiased selection:bg-cyan-900 selection:text-white">
+
+  <!-- Capa decorativa de escarcha andina y patrón sutil de marca de agua -->
+  <div id="frostField" class="frost-field" aria-hidden="true"></div>
+  <div class="watermark-grid-pattern" aria-hidden="true"></div>
+
+  <!-- Marca de agua visible y no intrusiva: "5°t C JBG" -->
+  <div id="watermarkBadge" class="watermark-stamp" aria-hidden="true">5°t C JBG</div>
+
+  <!-- Mascota interactiva arrastrable y con datos curiosos al hacer clic -->
+  <div id="alpamayoMascotWrapper" aria-label="Mascota interactiva del Glaciar Alpamayo">
+    <div class="relative flex flex-col items-start">
+      <button type="button" id="mascotDragBtn" title="Arrástrame donde quieras o haz clic para ver un dato curioso"
+        class="mascot-avatar-btn group relative">
+        <span class="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-cyan-400 text-slate-950 text-[9px] font-extrabold tracking-tight shadow">
+          DATO
+        </span>
+        <!-- Ilustración vectorial de mascota glaciar andina -->
+        <svg class="w-9 h-9 sm:w-10 sm:h-10" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="32" cy="36" rx="18" ry="17" fill="#e2f1f8" stroke="#7dd3fc" stroke-width="2"/>
+          <path d="M20 22L32 10L44 22C39 25 35 23 32 26C29 23 25 25 20 22Z" fill="#38bdf8" fill-opacity="0.35" stroke="#bae6fd" stroke-width="1.6" stroke-linejoin="round"/>
+          <circle cx="26" cy="34" r="2.7" fill="#091316"/>
+          <circle cx="38" cy="34" r="2.7" fill="#091316"/>
+          <circle cx="25.1" cy="33.1" r="1" fill="#ffffff"/>
+          <circle cx="37.1" cy="33.1" r="1" fill="#ffffff"/>
+          <path d="M29.5 38.5C30.8 40.3 33.2 40.3 34.5 38.5" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="22.5" cy="37.5" rx="2.6" ry="1.5" fill="#fda4af" fill-opacity="0.65"/>
+          <ellipse cx="41.5" cy="37.5" rx="2.6" ry="1.5" fill="#fda4af" fill-opacity="0.65"/>
+          <path d="M18 52C22 48 42 48 46 52" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <!-- Tarjeta / burbuja de datos curiosos del Glaciar Alpamayo -->
+      <div id="mascotFactCard"
+        class="hidden mt-2.5 w-[min(20rem,calc(100vw-2rem))] rounded-2xl bg-[#0f1d22]/95 backdrop-blur-xl border border-cyan-400/25 p-4 shadow-2xl text-left">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span id="mascotFactCategory" class="text-[10px] font-extrabold uppercase tracking-[0.18em] text-cyan-300">
+            RÍOS Y CUENCA
+          </span>
+          <div class="flex items-center gap-1.5">
+            <span id="mascotFactCounter" class="text-[10px] font-semibold text-slate-400 tabular-nums">1 / 8</span>
+            <button type="button" onclick="closeMascotFactCard(event)" aria-label="Cerrar tarjeta de datos"
+              class="w-6 h-6 rounded-full bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white text-xs flex items-center justify-center transition-colors cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <h4 id="mascotFactTitle" class="text-sm font-bold text-white mb-1.5">
+          Afluentes y sistema hídrico
+        </h4>
+        <p id="mascotFactText" class="text-xs text-slate-300 leading-relaxed mb-3.5">
+          Las aguas de deshielo de la zona del Alpamayo alimentan quebradas de alta montaña vinculadas a la cuenca del río Santa en Áncash, recurso vital para el agua potable, la agricultura y los ecosistemas andinos.
+        </p>
+
+        <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-white/10">
+          <span class="text-[10px] text-slate-400">5°t C JBG • Arrastra o toca</span>
+          <button type="button" onclick="nextMascotFact(event)"
+            class="px-3 py-1.5 rounded-full bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-300/30 text-cyan-200 text-[11px] font-bold transition-colors cursor-pointer">
+            Siguiente dato →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra superior minimalista -->
+  <header id="topBar" class="sticky top-0 z-40 px-4 sm:px-8 py-4 flex items-center justify-between bg-[#091316]/85 backdrop-blur-md border-b border-white/[0.06] transition-opacity duration-500 opacity-0 pointer-events-none">
+    <button type="button" onclick="navigateTo('menu')" class="flex items-center gap-2.5 text-left group focus:outline-none cursor-pointer">
+      <span class="text-xs sm:text-sm font-semibold tracking-[0.22em] text-slate-100 uppercase group-hover:text-cyan-300 transition-colors">
+        GLACIAR ALPAMAYO
+      </span>
+    </button>
+
+    <button type="button" id="backSectionsBtn" onclick="navigateTo('menu')"
+      class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.03] hover:bg-white/[0.08] border border-white/15 text-slate-200 text-xs sm:text-sm font-medium transition-all cursor-pointer">
+      <span>← Secciones</span>
+    </button>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="relative flex-1 flex items-center justify-center w-full max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-24">
+
+    <!-- ==========================================
+         1. PANTALLA DE CARGA AUTOMÁTICA (0% -> 100%)
+         ========================================== -->
+    <section id="splash-screen" class="screen screen-active w-full flex-col items-center justify-center text-center py-10">
+      <!-- Silueta minimalista del Nevado Alpamayo -->
+      <div class="float-slow mb-8 relative">
+        <div class="absolute -inset-6 bg-cyan-500/10 rounded-full blur-2xl"></div>
+        <svg class="relative w-52 h-36 sm:w-64 sm:h-44" viewBox="0 0 320 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="160" cy="82" r="56" fill="url(#darkGlow)" />
+          <path d="M40 185L154 36C157 32 163 32 166 36L280 185H40Z" fill="url(#mountainDarkBody)" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M160 34L146 185H280L160 34Z" fill="#071013" fill-opacity="0.55"/>
+          <path d="M160 34L126 112L146 104L160 124L176 102L194 114L160 34Z" fill="#e2f1f8" fill-opacity="0.92"/>
+          <path d="M138 118L116 175M156 126L148 180M174 116L198 175" stroke="#94a3b8" stroke-opacity="0.35" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M22 185H298" stroke="#334155" stroke-width="1.4" stroke-linecap="round"/>
+          <defs>
+            <radialGradient id="darkGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(160 82) scale(56)">
+              <stop stop-color="#38bdf8" stop-opacity="0.24"/>
+              <stop offset="1" stop-color="#091316" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="mountainDarkBody" x1="160" y1="34" x2="160" y2="185" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#cbd5e1"/>
+              <stop offset="0.5" stop-color="#334155"/>
+              <stop offset="1" stop-color="#0f172a"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <span class="uppercase tracking-[0.28em] text-[11px] sm:text-xs font-semibold text-cyan-400/90 mb-3">
+        Cordillera Blanca • Áncash, Perú
+      </span>
+
+      <h1 class="font-serif-display font-bold tracking-tight text-white mb-4" style="font-size: clamp(2.5rem, 8vw, 4.75rem); line-height: 1.02;">
+        GLACIAR ALPAMAYO
+      </h1>
+
+      <p class="max-w-md text-slate-400 text-sm sm:text-base font-normal leading-relaxed mb-9 px-2">
+        Explora la evolución del Glaciar Alpamayo entre 2010 y 2023 y participa en el concurso de preguntas.
+      </p>
+
+      <!-- Barra de progreso automático del 0% al 100% -->
+      <div id="splashLoaderBox" class="w-full max-w-xs sm:max-w-sm flex flex-col items-center gap-3">
+        <div class="w-full flex items-center justify-between text-xs font-semibold tracking-wider uppercase">
+          <span id="splashLoaderStatus" class="text-cyan-300/90">Cargando entorno andino...</span>
+          <span id="splashLoaderPercent" class="text-white font-bold tabular-nums">0%</span>
+        </div>
+
+        <div class="w-full h-2.5 rounded-full bg-white/[0.07] border border-white/10 overflow-hidden p-0.5 shadow-inner">
+          <div id="splashLoaderBar"
+               class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-white transition-none">
+          </div>
+        </div>
+
+        <button type="button" onclick="finishSplashLoadingNow()"
+          class="mt-1 text-[11px] tracking-widest uppercase text-slate-400 hover:text-cyan-300 transition-colors cursor-pointer">
+          Entrar ahora →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         2. MENÚ PRINCIPAL DE SECCIONES (#menu-screen)
+         ========================================== -->
+    <section id="menu-screen" class="screen screen-hidden w-full flex-col items-center py-6">
+      <div class="text-center mb-10">
+        <span class="uppercase tracking-[0.25em] text-xs font-semibold text-cyan-400/80 block mb-2">
+          Secciones Principales
+        </span>
+        <h2 class="font-serif-display text-3xl sm:text-5xl font-bold text-white">
+          Selecciona una sección
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl">
+        <!-- Sección 1: Ver glaciar al pasar de los años -->
+        <button type="button" onclick="navigateTo('years')"
+          class="group text-left bg-[#0f1d22] hover:bg-[#14262c] border border-white/10 hover:border-cyan-400/35 rounded-3xl p-7 sm:p-8 shadow-xl hover:shadow-2xl transition-all duration-300 flex flex-col justify-between cursor-pointer">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-400/20 text-cyan-300 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M3 20h18M5 20L11 8l4 6 4-9 2 15" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-white mb-2.5 group-hover:text-cyan-200 transition-colors">
+              Ver glaciar al pasar de los años
+            </h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Consulta cada año del estudio (2010 a 2023) con su fotografía, área y perímetro del Glaciar Alpamayo.
+            </p>
+          </div>
+          <div class="mt-7 pt-4 border-t border-white/[0.07] flex items-center justify-between text-xs font-semibold uppercase tracking-widest text-slate-300 group-hover:text-cyan-300">
+            <span>Ver años</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </button>
+
+        <!-- Sección 2: Ruleta -->
+        <button type="button" onclick="navigateTo('roulette')"
+          class="group text-left bg-[#0f1d22] hover:bg-[#14262c] border border-white/10 hover:border-cyan-400/35 rounded-3xl p-7 sm:p-8 shadow-xl hover:shadow-2xl transition-all duration-300 flex flex-col justify-between cursor-pointer">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-400/20 text-amber-300 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 3v9l6.5 4M12 12l-6.5 4"/>
+              </svg>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-bold text-white mb-2.5 group-hover:text-cyan-200 transition-colors">
+              Ruleta
+            </h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              Elige entre 10 colores o despliega la ruleta giratoria para responder preguntas de 3 alternativas y ganar.
+            </p>
+          </div>
+          <div class="mt-7 pt-4 border-t border-white/[0.07] flex items-center justify-between text-xs font-semibold uppercase tracking-widest text-slate-300 group-hover:text-cyan-300">
+            <span>Abrir ruleta</span>
+            <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         3. SECCIÓN: VER GLACIAR AL PASAR DE LOS AÑOS
+         ========================================== -->
+    <section id="years-screen" class="screen screen-hidden w-full flex-col py-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="uppercase tracking-[0.22em] text-xs font-semibold text-cyan-400/80 block mb-1">
+            Registro Histórico • 10 Años del Estudio
+          </span>
+          <h2 class="font-serif-display text-3xl sm:text-4xl font-bold text-white">
+            Ver glaciar al pasar de los años
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button type="button" onclick="stepYear(-1)"
+            class="px-4 py-2 rounded-full bg-[#0f1d22] hover:bg-[#162a31] border border-white/10 text-xs font-semibold text-slate-200 transition-colors cursor-pointer">
+            ← Anterior
+          </button>
+          <button type="button" onclick="stepYear(1)"
+            class="px-4 py-2 rounded-full bg-[#0f1d22] hover:bg-[#162a31] border border-white/10 text-xs font-semibold text-slate-200 transition-colors cursor-pointer">
+            Siguiente →
+          </button>
+        </div>
+      </div>
+
+      <!-- Botones separados para cada uno de los 10 años del listado -->
+      <div id="yearsGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 mb-7" aria-label="Selector de años del glaciar">
+        <!-- Generado por JS -->
+      </div>
+
+      <!-- Tarjeta principal del año seleccionado -->
+      <div class="bg-[#0f1d22] border border-white/10 rounded-3xl overflow-hidden shadow-2xl grid grid-cols-1 lg:grid-cols-12">
+        <!-- Visor de imagen del año (clic para abrir vista ampliada tipo modal/pestaña) -->
+        <div onclick="openImageLightbox()" title="Haz clic para abrir la imagen ampliada"
+          class="lg:col-span-7 relative min-h-[260px] sm:min-h-[340px] bg-[#071013] flex items-center justify-center overflow-hidden border-b lg:border-b-0 lg:border-r border-white/10 cursor-zoom-in group">
+          <img id="yearGlacierImage" src="" alt="Glaciar Alpamayo"
+            class="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-300" />
+          <div class="absolute inset-0 bg-gradient-to-t from-[#091316]/85 via-transparent to-black/25 pointer-events-none"></div>
+
+        <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-[#091316]/85 backdrop-blur-md border border-white/15 text-xs font-bold tracking-widest text-cyan-300">
+          <span id="yearBadgeOverlay">AÑO 2010</span>
+        </div>
+
+        <div class="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-[#091316]/85 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-slate-200 pointer-events-none">
+          🔍 Ver ampliada
+        </div>
+
+        <div class="pointer-events-none absolute right-4 bottom-12 px-2.5 py-1 rounded-md bg-[#091316]/65 border border-white/10 text-[10px] font-bold tracking-[0.18em] text-slate-200/75 uppercase">
+          5°t C JBG
+        </div>
+
+        <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-slate-200">
+            <span id="yearImageCaption" class="font-medium">Glaciar Alpamayo • 2010</span>
+            <span id="yearCounterBadge" class="px-2.5 py-1 rounded-full bg-white/10 font-semibold">1 / 10</span>
+          </div>
+        </div>
+
+        <!-- Métricas y persistencia automática en localStorage -->
+        <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-400/90">Año seleccionado</span>
+            <h3 id="selectedYearTitle" class="font-serif-display text-4xl sm:text-5xl font-bold text-white mt-1 mb-4">
+              2010
+            </h3>
+            <p id="selectedYearDesc" class="text-sm text-slate-300 leading-relaxed mb-6">
+              Registro histórico del Glaciar Alpamayo.
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+              <div class="p-4 rounded-2xl bg-[#091316] border border-white/10">
+                <span class="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold block mb-1">Área</span>
+                <span id="yearAreaStat" class="text-lg sm:text-xl font-bold text-white">12.82 km²</span>
+              </div>
+              <div class="p-4 rounded-2xl bg-[#091316] border border-white/10">
+                <span class="text-[11px] uppercase tracking-wider text-cyan-400 font-semibold block mb-1">Perímetro</span>
+                <span id="yearPerimeterStat" class="text-lg sm:text-xl font-bold text-white">23.09 km</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subida local con guardado automático persistente al entrar/reiniciar -->
+          <div class="pt-4 border-t border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p id="persistedImagesStatus" class="text-[11px] text-slate-400">
+                0 de 10 fotos personalizadas guardadas.
+              </p>
+              <span id="uploadFeedbackBadge" class="text-[11px] font-semibold text-emerald-400 hidden">
+                ✓ Guardada
+              </span>
+            </div>
+            <label class="w-full text-center py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer block">
+              <span>Cambiar / subir foto de este año</span>
+              <input type="file" accept="image/*" onchange="handleLocalImageUpload(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         4. SECCIÓN: RULETA Y 10 COLORES (#roulette-screen)
+         ========================================== -->
+    <section id="roulette-screen" class="screen screen-hidden w-full flex-col py-4">
+      <div class="mb-6">
+        <span class="uppercase tracking-[0.22em] text-xs font-semibold text-cyan-400/80 block mb-1">
+          Concurso de Preguntas • 10 Colores
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-2">
+          Elige tu color.
+        </h2>
+        <p class="text-slate-400 text-sm max-w-xl leading-relaxed">
+          Cada color abre una pregunta distinta con 3 alternativas. También puedes abrir la pestaña de la ruleta giratoria escondida.
+        </p>
+      </div>
+
+      <!-- Pestaña desplegable para abrir/ocultar la ruleta escondida -->
+      <div class="mb-6">
+        <button type="button" id="rouletteTabBtn" aria-expanded="false" onclick="toggleRouletteDrawer()"
+          class="w-full sm:w-auto inline-flex items-center justify-between sm:justify-center gap-3 px-5 py-3 rounded-2xl bg-[#0f1d22] hover:bg-[#15282f] border border-white/15 text-xs sm:text-sm font-bold tracking-wide text-slate-100 shadow-lg transition-all cursor-pointer">
+          <span id="rouletteTabLabel">🎡 Abrir Ruleta Giratoria</span>
+          <svg id="rouletteTabChevron" class="w-4 h-4 text-cyan-300 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <div id="rouletteDrawer" class="roulette-drawer mt-3">
+          <div class="roulette-drawer-inner">
+            <div class="bg-[#0f1d22] border border-white/10 rounded-3xl p-6 sm:p-8 flex flex-col items-center shadow-2xl">
+              <span class="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300/90 mb-4">
+                Ruleta Giratoria de 10 Colores
+              </span>
+
+              <div class="relative flex items-center justify-center mb-5">
+                <div class="wheel-pointer absolute -top-3 z-10 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[22px] border-t-white"></div>
+                <canvas id="rouletteCanvas" width="320" height="320" class="w-60 h-60 sm:w-72 sm:h-72 rounded-full shadow-2xl"></canvas>
+              </div>
+
+              <button type="button" id="spinWheelBtn" onclick="spinWheel()"
+                class="px-7 py-3 rounded-full bg-slate-100 hover:bg-white text-slate-950 text-xs font-extrabold uppercase tracking-widest shadow-lg transition-all cursor-pointer">
+                Girar Ruleta
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuadrícula de 10 colores -->
+      <div id="colorCardsGrid" class="grid grid-cols-3 gap-3 sm:gap-4">
+        <!-- Generado por JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Botón flotante para activar/silenciar el paisaje sonoro -->
+  <div class="fixed bottom-5 right-4 sm:right-8 z-40">
+    <button type="button" id="floatingAudioBtn" onclick="toggleAudio()"
+      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0f1d22]/95 hover:bg-[#162a31] backdrop-blur-md border border-white/15 text-slate-200 text-xs font-semibold shadow-xl transition-all cursor-pointer">
+      <span>♫</span>
+      <span id="audioStatusText">Sonido: silenciado</span>
+    </button>
+  </div>
+
+  <!-- ==========================================
+       MODAL / PESTAÑA DE VISTA AMPLIADA DE IMAGEN
+       ========================================== -->
+  <div id="imageLightboxModal" onclick="closeImageLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-8 bg-black/85 backdrop-blur-md">
+    <div id="imageLightboxCard" onclick="event.stopPropagation()" class="bg-[#0f1d22] border border-white/15 rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl transform transition-all scale-95 opacity-0">
+      <div class="px-5 py-3.5 bg-[#091316] border-b border-white/10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+          <span id="lightboxTabTitle" class="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-slate-100">
+            GLACIAR ALPAMAYO • AÑO 2010
+          </span>
+        </div>
+        <button type="button" onclick="closeImageLightbox()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-100 text-xs font-semibold transition-colors cursor-pointer">
+          <span>✕ Cerrar vista</span>
+        </button>
+      </div>
+
+      <div class="relative bg-[#060d0f] flex items-center justify-center max-h-[68vh] overflow-hidden">
+        <img id="lightboxImage" src="" alt="Vista ampliada Glaciar Alpamayo" class="w-full h-auto max-h-[68vh] object-contain" />
+        <div class="pointer-events-none absolute bottom-3 right-3 px-3 py-1 rounded-full bg-[#091316]/75 border border-white/15 text-[11px] font-bold tracking-[0.2em] text-cyan-200/80 uppercase">
+          5°t C JBG
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-[#0f1d22] border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p id="lightboxDesc" class="text-xs sm:text-sm text-slate-300 max-w-xl">
+            Registro histórico del Glaciar Alpamayo.
+          </p>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="px-3.5 py-1.5 rounded-xl bg-[#091316] border border-white/10">
+            <span class="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold block">Área</span>
+            <span id="lightboxArea" class="text-sm font-bold text-white">12.82 km²</span>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-[#091316] border border-white/10">
+            <span class="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold block">Perímetro</span>
+            <span id="lightboxPerimeter" class="text-sm font-bold text-white">23.09 km</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL DE PREGUNTA (3 ALTERNATIVAS)
+       ========================================== -->
+  <div id="questionModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div id="questionCard" class="bg-[#0f1d22] border border-white/15 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl transform transition-all scale-95 opacity-0">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+          <span id="modalColorDot" class="w-4 h-4 rounded-full border border-white/25"></span>
+          <span id="modalColorName" class="text-xs font-bold uppercase tracking-[0.2em] text-slate-300">DESAFÍO 01</span>
+        </div>
+        <button type="button" onclick="closeQuestionModal()" class="text-slate-400 hover:text-white p-1.5 rounded-full bg-white/5 hover:bg-white/10 transition-colors cursor-pointer" title="Cerrar">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <h3 id="modalQuestionText" class="text-xl sm:text-2xl font-bold text-white leading-snug mb-6">
+        ¿Pregunta aquí?
+      </h3>
+
+      <div id="modalOptionsContainer" class="space-y-3">
+        <!-- Generado por JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODAL DE RESULTADO: ¡VICTORIA! O DERROTA
+       ========================================== -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div id="resultCard" class="bg-[#0f1d22] border border-white/15 rounded-3xl max-w-md w-full p-8 sm:p-10 text-center shadow-2xl transform transition-all scale-95 opacity-0">
+      <div id="resultIconContainer" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-5"></div>
+
+      <span id="resultSubtitle" class="text-xs font-bold uppercase tracking-[0.25em] block mb-2"></span>
+      <h2 id="resultTitle" class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3 text-white"></h2>
+      <p id="resultMessage" class="text-slate-400 text-sm leading-relaxed mb-8"></p>
+
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button type="button" id="retryBtn" onclick="retryCurrentQuestion()"
+          class="hidden w-full py-3.5 px-5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer">
+          Intentar de nuevo
+        </button>
+        <button type="button" onclick="closeResultModal()"
+          class="w-full py-3.5 px-5 rounded-full bg-slate-100 hover:bg-white text-slate-950 text-xs font-bold uppercase tracking-widest transition-colors cursor-pointer">
+          Elegir otro color
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. LOS 10 COLORES Y SUS PREGUNTAS DE 3 ALTERNATIVAS (SIN SOLUCIONARIO)
+       ========================================================================== */
+    const COLOR_CHALLENGES = [
+      {
+        id: 1,
+        code: "DESAFÍO 01",
+        colorName: "Rojo",
+        hex: "#d15656",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿En qué región del Perú se encuentra el glaciar Alpamayo?",
+        options: [
+          { text: "En Áncash.", correct: true },
+          { text: "En Cusco.", correct: false },
+          { text: "En Puno.", correct: false }
+        ]
+      },
+      {
+        id: 2,
+        code: "DESAFÍO 02",
+        colorName: "Naranja",
+        hex: "#d67b45",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿En qué cordillera se ubica el glaciar Alpamayo?",
+        options: [
+          { text: "En la Cordillera Blanca.", correct: true },
+          { text: "En la Cordillera Huayhuash.", correct: false },
+          { text: "En la Cordillera Central.", correct: false }
+        ]
+      },
+      {
+        id: 3,
+        code: "DESAFÍO 03",
+        colorName: "Amarillo",
+        hex: "#b89935",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿Qué sucede con los glaciares cuando aumenta la temperatura del entorno?",
+        options: [
+          { text: "Pierden masa y reducen su superficie.", correct: true },
+          { text: "Aumentan su volumen de hielo.", correct: false },
+          { text: "No sufren ningún cambio físico.", correct: false }
+        ]
+      },
+      {
+        id: 4,
+        code: "DESAFÍO 04",
+        colorName: "Verde",
+        hex: "#558668",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿Qué dos características del glaciar se midieron en este proyecto?",
+        options: [
+          { text: "El área y el perímetro.", correct: true },
+          { text: "La altitud y la presión atmosférica.", correct: false },
+          { text: "La profundidad y la densidad del hielo.", correct: false }
+        ]
+      },
+      {
+        id: 5,
+        code: "DESAFÍO 05",
+        colorName: "Celeste",
+        hex: "#5d9ca6",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿Entre qué años se realizó el estudio del glaciar Alpamayo?",
+        options: [
+          { text: "Entre 2010 y 2023.", correct: true },
+          { text: "Entre 2005 y 2015.", correct: false },
+          { text: "Entre 2012 y 2020.", correct: false }
+        ]
+      },
+      {
+        id: 6,
+        code: "DESAFÍO 06",
+        colorName: "Azul",
+        hex: "#4c7399",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿Cuál fue la temperatura media obtenida en el análisis estadístico?",
+        options: [
+          { text: "8,53 °C.", correct: true },
+          { text: "5,10 °C.", correct: false },
+          { text: "11,40 °C.", correct: false }
+        ]
+      },
+      {
+        id: 7,
+        code: "DESAFÍO 07",
+        colorName: "Morado",
+        hex: "#82699e",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿Cuánto disminuyó el área del glaciar entre 2010 y 2023?",
+        options: [
+          { text: "Disminuyó 5,74 km².", correct: true },
+          { text: "Disminuyó 2,30 km².", correct: false },
+          { text: "Disminuyó 8,90 km².", correct: false }
+        ]
+      },
+      {
+        id: 8,
+        code: "DESAFÍO 08",
+        colorName: "Rosado",
+        hex: "#b8788a",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿Por qué es importante cuidar y conservar los glaciares?",
+        options: [
+          { text: "Porque son importantes para los ecosistemas y la disponibilidad de agua.", correct: true },
+          { text: "Porque generan electricidad solar directa.", correct: false },
+          { text: "Porque evitan las lluvias en la costa.", correct: false }
+        ]
+      },
+      {
+        id: 9,
+        code: "DESAFÍO 09",
+        colorName: "Gris",
+        hex: "#73828a",
+        textColor: "#ffffff",
+        subTextColor: "rgba(255, 255, 255, 0.85)",
+        question: "¿Qué efecto tiene el retroceso glaciar en las fuentes de agua dulce?",
+        options: [
+          { text: "Disminuye la reserva hídrica disponible para los ecosistemas y comunidades.", correct: true },
+          { text: "Aumenta de forma indefinida el caudal de los ríos.", correct: false },
+          { text: "Transforma todo el hielo en roca volcánica.", correct: false }
+        ]
+      },
+      {
+        id: 10,
+        code: "DESAFÍO 10",
+        colorName: "Blanco",
+        hex: "#f1f5f9",
+        textColor: "#0f172a",
+        subTextColor: "#334155",
+        question: "¿En qué área natural protegida de Áncash se conserva el glaciar Alpamayo?",
+        options: [
+          { text: "En el Parque Nacional Huascarán.", correct: true },
+          { text: "En la Reserva Nacional de Paracas.", correct: false },
+          { text: "En el Santuario Histórico de Machupicchu.", correct: false }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       2. PAISAJE SONORO (BRISA + ARMÓNICO DE MONTAÑA + PÁJAROS + EFECTOS)
+       ========================================================================== */
+    let audioCtx = null;
+    let isAudioPlaying = false;
+    let birdTimer = null;
+
+    function initAmbientSound() {
+      if (audioCtx) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      audioCtx = new AudioContextClass();
+
+      // Brisa continua de montaña filtrada con bandpass
+      const bufferSize = 2 * audioCtx.sampleRate;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = output[i];
+        output[i] *= 0.55;
+      }
+
+      const windSource = audioCtx.createBufferSource();
+      windSource.buffer = noiseBuffer;
+      windSource.loop = true;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 340;
+      filter.Q.value = 1.4;
+
+      const windGain = audioCtx.createGain();
+      windGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      windGain.gain.exponentialRampToValueAtTime(0.055, audioCtx.currentTime + 1.6);
+
+      windSource.connect(filter);
+      filter.connect(windGain);
+      windGain.connect(audioCtx.destination);
+      windSource.start(0);
+
+      // Armónico suave de alta montaña
+      const harmonicOsc = audioCtx.createOscillator();
+      const harmonicGain = audioCtx.createGain();
+      harmonicOsc.type = 'sine';
+      harmonicOsc.frequency.setValueAtTime(174.61, audioCtx.currentTime);
+      harmonicGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      harmonicGain.gain.exponentialRampToValueAtTime(0.011, audioCtx.currentTime + 2.2);
+      harmonicOsc.connect(harmonicGain);
+      harmonicGain.connect(audioCtx.destination);
+      harmonicOsc.start(0);
+
+      // Melodía de fondo suave tipo arpa/campanilla andina en pentatónica
+      const padOsc = audioCtx.createOscillator();
+      const padGain = audioCtx.createGain();
+      padOsc.type = 'triangle';
+      padOsc.frequency.setValueAtTime(261.63, audioCtx.currentTime);
+      padGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      padGain.gain.exponentialRampToValueAtTime(0.007, audioCtx.currentTime + 2.6);
+      padOsc.connect(padGain);
+      padGain.connect(audioCtx.destination);
+      padOsc.start(0);
+
+      isAudioPlaying = (audioCtx.state === 'running');
+      updateAudioUI(isAudioPlaying);
+      scheduleBirdChirps();
+      scheduleSoftMountainNotes();
+    }
+
+    let mountainNoteTimer = null;
+    function scheduleSoftMountainNotes() {
+      if (mountainNoteTimer) clearTimeout(mountainNoteTimer);
+      mountainNoteTimer = setTimeout(() => {
+        if (audioCtx && isAudioPlaying && audioCtx.state === 'running') {
+          const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+          const freq = scale[Math.floor(Math.random() * scale.length)];
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.012, now + 0.35);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 2.25);
+        }
+        scheduleSoftMountainNotes();
+      }, 3600 + Math.random() * 2800);
+    }
+
+    function attemptAutoStartAmbientSound() {
+      try {
+        initAmbientSound();
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().then(() => {
+            if (audioCtx.state === 'running') {
+              isAudioPlaying = true;
+              updateAudioUI(true);
+              playSingleBirdChirp();
+            }
+          }).catch(() => {});
+        } else if (audioCtx && audioCtx.state === 'running') {
+          isAudioPlaying = true;
+          updateAudioUI(true);
+          playSingleBirdChirp();
+        }
+      } catch (err) {}
+
+      // Respaldo de activación en el primer gesto del usuario si el navegador bloquea autoplay
+      const unlockOnFirstGesture = () => {
+        try {
+          initAmbientSound();
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().then(() => {
+              isAudioPlaying = true;
+              updateAudioUI(true);
+              playSingleBirdChirp();
+            }).catch(() => {});
+          } else if (audioCtx && audioCtx.state === 'running') {
+            isAudioPlaying = true;
+            updateAudioUI(true);
+            playSingleBirdChirp();
+          }
+        } catch (err) {}
+        window.removeEventListener('pointerdown', unlockOnFirstGesture);
+        window.removeEventListener('keydown', unlockOnFirstGesture);
+        window.removeEventListener('touchstart', unlockOnFirstGesture);
+      };
+
+      window.addEventListener('pointerdown', unlockOnFirstGesture, { passive: true });
+      window.addEventListener('keydown', unlockOnFirstGesture, { passive: true });
+      window.addEventListener('touchstart', unlockOnFirstGesture, { passive: true });
+    }
+
+    function playSingleBirdChirp() {
+      if (!audioCtx || !isAudioPlaying || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const notes = Math.floor(Math.random() * 3) + 2;
+
+      for (let i = 0; i < notes; i++) {
+        const startTime = now + i * (0.11 + Math.random() * 0.05);
+        const duration = 0.08 + Math.random() * 0.05;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        const baseFreq = 2300 + Math.random() * 1400;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.22, startTime + duration * 0.5);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, startTime + duration);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(0.026, startTime + duration * 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      }
+    }
+
+    function scheduleBirdChirps() {
+      if (birdTimer) clearTimeout(birdTimer);
+      const delay = 2600 + Math.random() * 3800;
+      birdTimer = setTimeout(() => {
+        if (isAudioPlaying) playSingleBirdChirp();
+        scheduleBirdChirps();
+      }, delay);
+    }
+
+    function toggleAudio() {
+      try {
+        if (!audioCtx) {
+          initAmbientSound();
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().then(() => {
+              isAudioPlaying = true;
+              updateAudioUI(true);
+              playSingleBirdChirp();
+            }).catch(() => {});
+          } else {
+            isAudioPlaying = true;
+            updateAudioUI(true);
+            playSingleBirdChirp();
+          }
+          return;
+        }
+
+        if (isAudioPlaying) {
+          audioCtx.suspend().catch(() => {});
+          isAudioPlaying = false;
+          updateAudioUI(false);
+        } else {
+          audioCtx.resume().then(() => {
+            isAudioPlaying = true;
+            updateAudioUI(true);
+            playSingleBirdChirp();
+          }).catch(() => {});
+        }
+      } catch (err) {}
+    }
+
+    function updateAudioUI(active) {
+      const label = document.getElementById('audioStatusText');
+      const btn = document.getElementById('floatingAudioBtn');
+      if (label) {
+        label.textContent = active ? 'Sonido: activado' : 'Sonido: silenciado';
+      }
+      if (btn) {
+        if (active) {
+          btn.classList.add('border-cyan-500/30', 'text-slate-100');
+        } else {
+          btn.classList.remove('border-cyan-500/30', 'text-slate-100');
+        }
+      }
+    }
+
+    function playToneEffect(type) {
+      if (!audioCtx || !isAudioPlaying || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+
+      if (type === 'click') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(580, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.06);
+        gain.gain.setValueAtTime(0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (type === 'chime') {
+        [880, 1318.5].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+          gain.gain.setValueAtTime(0.025, now + idx * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.05 + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.05);
+          osc.stop(now + idx * 0.05 + 0.26);
+        });
+      } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.07, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.36);
+        });
+      } else if (type === 'lose') {
+        [320, 261.63].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+          gain.gain.setValueAtTime(0.065, now + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.34);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.16);
+          osc.stop(now + idx * 0.16 + 0.35);
+        });
+      }
+    }
+
+    /* ==========================================================================
+       3. CARGADOR AUTOMÁTICO DEL 0% AL 100% Y NAVEGACIÓN ENTRE PANTALLAS
+       ========================================================================== */
+    let splashTimerId = null;
+    let splashCompleted = false;
+
+    function setSplashProgress(pct, statusText) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      const percentEl = document.getElementById('splashLoaderPercent');
+      const barEl = document.getElementById('splashLoaderBar');
+      const statusEl = document.getElementById('splashLoaderStatus');
+
+      if (percentEl) percentEl.textContent = `${clamped}%`;
+      if (barEl) barEl.style.width = `${clamped}%`;
+      if (statusEl && statusText) statusEl.textContent = statusText;
+    }
+
+    function finishSplashLoadingNow() {
+      if (splashCompleted) return;
+      splashCompleted = true;
+      if (splashTimerId) {
+        clearInterval(splashTimerId);
+        splashTimerId = null;
+      }
+
+      setSplashProgress(100, 'Listo • Abriendo secciones...');
+      attemptAutoStartAmbientSound();
+
+      setTimeout(() => {
+        const topBar = document.getElementById('topBar');
+        if (topBar) {
+          topBar.classList.remove('opacity-0', 'pointer-events-none');
+        }
+        navigateTo('menu');
+        playToneEffect('chime');
+      }, 220);
+    }
+
+    function startPercentageLoader() {
+      if (splashCompleted || splashTimerId) return;
+
+      setSplashProgress(1, 'Iniciando cargador...');
+      attemptAutoStartAmbientSound();
+
+      const durationMs = 2100;
+      const startTime = Date.now();
+
+      const stepsLabels = [
+        { pct: 0, text: 'Cargando entorno andino...' },
+        { pct: 25, text: 'Cargando registros 2010–2023...' },
+        { pct: 55, text: 'Preparando ruleta de 10 colores...' },
+        { pct: 80, text: 'Activando brisa y aves de montaña...' },
+        { pct: 100, text: 'Carga completada...' }
+      ];
+
+      splashTimerId = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const currentPct = Math.min(100, (elapsed / durationMs) * 100);
+
+        const activeStep = [...stepsLabels].reverse().find(s => currentPct >= s.pct);
+        setSplashProgress(currentPct, activeStep ? activeStep.text : 'Cargando...');
+
+        if (currentPct >= 100) {
+          finishSplashLoadingNow();
+        }
+      }, 45);
+    }
+
+    function navigateTo(screenName) {
+      playToneEffect('click');
+      const screens = ['splash', 'menu', 'years', 'roulette'];
+      screens.forEach(id => {
+        const el = document.getElementById(`${id}-screen`);
+        if (!el) return;
+        if (id === screenName) {
+          el.classList.remove('screen-hidden');
+          el.classList.add('screen-active');
+        } else {
+          el.classList.remove('screen-active');
+          el.classList.add('screen-hidden');
+        }
+      });
+
+      const topBar = document.getElementById('topBar');
+      if (topBar && screenName !== 'splash') {
+        topBar.classList.remove('opacity-0', 'pointer-events-none');
+      }
+
+      const backBtn = document.getElementById('backSectionsBtn');
+      if (backBtn) {
+        if (screenName === 'menu' || screenName === 'splash') {
+          backBtn.classList.add('opacity-0', 'pointer-events-none');
+        } else {
+          backBtn.classList.remove('opacity-0', 'pointer-events-none');
+        }
+      }
+
+      if (screenName === 'roulette') {
+        drawRoulette();
+      }
+    }
+
+    /* ==========================================================================
+       4. SECCIÓN: VER GLACIAR AL PASAR DE LOS AÑOS (10 AÑOS DEL ESTUDIO)
+       ========================================================================== */
+    const GLACIER_YEARS_DATA = [
+      {
+        year: 2010,
+        areaValue: 12.82,
+        area: "12.82 km²",
+        perimeter: "23.09 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#f1f5f9", snowCoverage: 0.96, shadowDepth: 0.42, ridgeOffset: -8 },
+        description: "Año base del estudio del Glaciar Alpamayo con área de 12.82 km² y perímetro de 23.09 km."
+      },
+      {
+        year: 2012,
+        areaValue: 12.49,
+        area: "12.49 km²",
+        perimeter: "21.79 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#e2e8f0", snowCoverage: 0.92, shadowDepth: 0.48, ridgeOffset: 6 },
+        description: "Registro de 2012 con área de 12.49 km² y perímetro de 21.79 km."
+      },
+      {
+        year: 2013,
+        areaValue: 7.52,
+        area: "7.52 km²",
+        perimeter: "16.38 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#f8fafc", snowCoverage: 0.74, shadowDepth: 0.56, ridgeOffset: -14 },
+        description: "Registro de 2013 con área de 7.52 km² y perímetro de 16.38 km."
+      },
+      {
+        year: 2014,
+        areaValue: 7.92,
+        area: "7.92 km²",
+        perimeter: "19.1 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#eef2ff", snowCoverage: 0.78, shadowDepth: 0.52, ridgeOffset: 10 },
+        description: "Registro de 2014 con área de 7.92 km² y perímetro de 19.1 km."
+      },
+      {
+        year: 2015,
+        areaValue: 4.85,
+        area: "4.85 km²",
+        perimeter: "17.24 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#e2e8f0", snowCoverage: 0.58, shadowDepth: 0.64, ridgeOffset: -4 },
+        description: "Registro de 2015 con área de 4.85 km² y perímetro de 17.24 km."
+      },
+      {
+        year: 2018,
+        areaValue: 4.85,
+        area: "4.85 km²",
+        perimeter: "17.24 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#f1f5f9", snowCoverage: 0.60, shadowDepth: 0.62, ridgeOffset: 12 },
+        description: "Registro de 2018 con área de 4.85 km² y perímetro de 17.24 km."
+      },
+      {
+        year: 2019,
+        areaValue: 8.17,
+        area: "8.17 km²",
+        perimeter: "21.33 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#ffffff", snowCoverage: 0.81, shadowDepth: 0.49, ridgeOffset: -10 },
+        description: "Registro de 2019 con área de 8.17 km² y perímetro de 21.33 km."
+      },
+      {
+        year: 2020,
+        areaValue: 6.43,
+        area: "6.43 km²",
+        perimeter: "18.66 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#e0f2fe", snowCoverage: 0.68, shadowDepth: 0.58, ridgeOffset: 4 },
+        description: "Registro de 2020 con área de 6.43 km² y perímetro de 18.66 km."
+      },
+      {
+        year: 2021,
+        areaValue: 7.99,
+        area: "7.99 km²",
+        perimeter: "20.94 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#f8fafc", snowCoverage: 0.79, shadowDepth: 0.50, ridgeOffset: -6 },
+        description: "Registro de 2021 con área de 7.99 km² y perímetro de 20.94 km."
+      },
+      {
+        year: 2023,
+        areaValue: 7.09,
+        area: "7.09 km²",
+        perimeter: "18.11 km",
+        customImageUrl: "",
+        styleVariant: { peakTint: "#f1f5f9", snowCoverage: 0.72, shadowDepth: 0.57, ridgeOffset: 8 },
+        description: "Registro de 2023 con área de 7.09 km² y perímetro de 18.11 km."
+      }
+    ];
+
+    let currentYearIndex = 0;
+    const generatedAlpamayoCache = {};
+
+    /**
+     * Restaura automáticamente las fotos subidas previamente desde localStorage al entrar o reiniciar.
+     */
+    function hydrateSavedYearImages() {
+      try {
+        GLACIER_YEARS_DATA.forEach(item => {
+          const saved = localStorage.getItem(`alpamayo_year_photo_${item.year}`);
+          if (saved && saved.startsWith('data:image/')) {
+            item.customImageUrl = saved;
+          }
+        });
+      } catch (err) {}
+    }
+
+    /**
+     * Renderizado visual garantizado en canvas para cada uno de los 10 años:
+     * pico nevado del Alpamayo, marcador verde con ícono de montaña, etiqueta 'Alpamayo',
+     * grietas/capas glaciares y progresión visual de 2010 a 2023.
+     */
+    function generateAlpamayoViewDataUrl(item) {
+      if (generatedAlpamayoCache[item.year]) {
+        return generatedAlpamayoCache[item.year];
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 560;
+      const ctx = canvas.getContext('2d');
+      const v = item.styleVariant || { peakTint: '#f8fafc', snowCoverage: 0.78, shadowDepth: 0.52, ridgeOffset: 0 };
+
+      // Cielo andino despejado con degradado atmosférico
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, 355);
+      skyGrad.addColorStop(0, '#5f9ce6');
+      skyGrad.addColorStop(0.6, '#93bef2');
+      skyGrad.addColorStop(1, '#cbe1fa');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, 900, 560);
+
+      // Cordilleras laterales de fondo
+      ctx.fillStyle = '#9bb2cf';
+      ctx.beginPath();
+      ctx.moveTo(0, 380);
+      ctx.lineTo(135, 195);
+      ctx.lineTo(290, 345);
+      ctx.lineTo(610, 345);
+      ctx.lineTo(775, 215);
+      ctx.lineTo(900, 325);
+      ctx.lineTo(900, 560);
+      ctx.lineTo(0, 560);
+      ctx.closePath();
+      ctx.fill();
+
+      // Nieve en cumbres secundarias
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(135, 195);
+      ctx.lineTo(175, 255);
+      ctx.lineTo(105, 255);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(775, 215);
+      ctx.lineTo(820, 275);
+      ctx.lineTo(735, 275);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pirámide glaciar principal del Nevado Alpamayo
+      const peakX = 450 + v.ridgeOffset;
+      const peakY = 86;
+      const baseLeftX = 155;
+      const baseRightX = 745;
+      const baseY = 495;
+
+      // Ladera derecha con sombra glaciar y progresión anual
+      const rightGrad = ctx.createLinearGradient(peakX, peakY, baseRightX, baseY);
+      rightGrad.addColorStop(0, '#cbd5e1');
+      rightGrad.addColorStop(0.55, `rgba(51, 65, 85, ${0.55 + v.shadowDepth * 0.35})`);
+      rightGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = rightGrad;
+      ctx.beginPath();
+      ctx.moveTo(peakX, peakY);
+      ctx.lineTo(baseRightX, baseY);
+      ctx.lineTo(peakX - 12, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ladera izquierda iluminada con manto níveo
+      const leftGrad = ctx.createLinearGradient(peakX, peakY, baseLeftX, baseY);
+      leftGrad.addColorStop(0, v.peakTint);
+      leftGrad.addColorStop(0.6, '#e2e8f0');
+      leftGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = leftGrad;
+      ctx.beginPath();
+      ctx.moveTo(peakX, peakY);
+      ctx.lineTo(baseLeftX, baseY);
+      ctx.lineTo(peakX - 12, baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cobertura glaciar / nieve proporcional al área del año
+      const ratio = Math.max(0.28, Math.min(1, item.areaValue / 13.0));
+      const snowBottomY = peakY + (baseY - peakY) * (0.48 + 0.52 * ratio * v.snowCoverage);
+      const t = (snowBottomY - peakY) / (baseY - peakY);
+      const snowLeftX = peakX + (baseLeftX - peakX) * t;
+      const snowRightX = peakX + (baseRightX - peakX) * t;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(peakX, peakY);
+      ctx.lineTo(snowRightX, snowBottomY);
+      ctx.lineTo(peakX + 28, snowBottomY + 14);
+      ctx.lineTo(peakX - 8, snowBottomY - 6);
+      ctx.lineTo(snowLeftX, snowBottomY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Capas glaciares y grietas características del Alpamayo
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.38)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(peakX, peakY + 24);
+      ctx.lineTo(peakX - 48 * ratio, snowBottomY - 12);
+      ctx.moveTo(peakX + 6, peakY + 42);
+      ctx.lineTo(peakX + 56 * ratio, snowBottomY - 16);
+      ctx.moveTo(peakX - 18, peakY + 95);
+      ctx.lineTo(peakX - 110 * ratio, baseY - 25);
+      ctx.stroke();
+
+      // Marcador verde con ícono de montaña y etiqueta "Alpamayo"
+      const markerX = 450;
+      const markerY = peakY - 14;
+
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(markerX, markerY, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(markerX - 8, markerY + 5);
+      ctx.lineTo(markerX - 2, markerY - 7);
+      ctx.lineTo(markerX + 4, markerY + 5);
+      ctx.moveTo(markerX + 1, markerY + 5);
+      ctx.lineTo(markerX + 6, markerY - 3);
+      ctx.lineTo(markerX + 11, markerY + 5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = '700 32px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.strokeText('Alpamayo', markerX, peakY + 26);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText('Alpamayo', markerX, peakY + 26);
+
+      // Marca de agua sutil "5°t C JBG" en la esquina inferior de cada vista generada
+      ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(9, 19, 22, 0.65)';
+      ctx.strokeText('5°t C JBG', 874, 534);
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.58)';
+      ctx.fillText('5°t C JBG', 874, 534);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      generatedAlpamayoCache[item.year] = dataUrl;
+      return dataUrl;
+    }
+
+    function compressImageToDataUrl(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxWidth = 960;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL('image/jpeg', 0.84));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleLocalImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      compressImageToDataUrl(file, function(compressedDataUrl) {
+        const currentItem = GLACIER_YEARS_DATA[currentYearIndex];
+        currentItem.customImageUrl = compressedDataUrl;
+
+        try {
+          localStorage.setItem(`alpamayo_year_photo_${currentItem.year}`, compressedDataUrl);
+        } catch (err) {}
+
+        const imgEl = document.getElementById('yearGlacierImage');
+        imgEl.src = compressedDataUrl;
+
+        const badge = document.getElementById('uploadFeedbackBadge');
+        if (badge) {
+          badge.textContent = `✓ Guardada (${currentItem.year})`;
+          badge.classList.remove('hidden');
+        }
+
+        updatePersistedStatusLabel();
+        playToneEffect('chime');
+      });
+
+      event.target.value = '';
+    }
+
+    function updatePersistedStatusLabel() {
+      const count = GLACIER_YEARS_DATA.filter(item => Boolean(item.customImageUrl)).length;
+      const statusEl = document.getElementById('persistedImagesStatus');
+      if (statusEl) {
+        statusEl.textContent = `${count} de 10 fotos personalizadas guardadas.`;
+      }
+    }
+
+    function openImageLightbox() {
+      playToneEffect('chime');
+      const data = GLACIER_YEARS_DATA[currentYearIndex];
+      const currentSrc = document.getElementById('yearGlacierImage').src;
+
+      document.getElementById('lightboxTabTitle').textContent = `GLACIAR ALPAMAYO • AÑO ${data.year}`;
+      document.getElementById('lightboxImage').src = currentSrc;
+      document.getElementById('lightboxDesc').textContent = data.description;
+      document.getElementById('lightboxArea').textContent = data.area;
+      document.getElementById('lightboxPerimeter').textContent = data.perimeter;
+
+      const modal = document.getElementById('imageLightboxModal');
+      const card = document.getElementById('imageLightboxCard');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+        card.classList.add('scale-100', 'opacity-100');
+      });
+    }
+
+    function closeImageLightbox() {
+      playToneEffect('click');
+      const modal = document.getElementById('imageLightboxModal');
+      const card = document.getElementById('imageLightboxCard');
+      card.classList.remove('scale-100', 'opacity-100');
+      card.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 200);
+    }
+
+    function initYearsSection() {
+      hydrateSavedYearImages();
+      const grid = document.getElementById('yearsGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      GLACIER_YEARS_DATA.forEach((item, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `year-btn-${item.year}`;
+        btn.textContent = item.year;
+        btn.onclick = () => selectYear(index);
+        grid.appendChild(btn);
+      });
+
+      selectYear(0, false);
+      updatePersistedStatusLabel();
+    }
+
+    function selectYear(index, sound = true) {
+      if (sound) playToneEffect('click');
+      currentYearIndex = index;
+      const data = GLACIER_YEARS_DATA[index];
+
+      GLACIER_YEARS_DATA.forEach((item, idx) => {
+        const btn = document.getElementById(`year-btn-${item.year}`);
+        if (!btn) return;
+        if (idx === index) {
+          btn.className = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-200 bg-slate-100 text-slate-950 border-white shadow-md scale-[1.03] cursor-pointer';
+        } else {
+          btn.className = 'py-2.5 px-2 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 bg-[#0f1d22] text-slate-300 border-white/10 hover:bg-[#162a31] hover:border-cyan-500/30 cursor-pointer';
+        }
+      });
+
+      const imgEl = document.getElementById('yearGlacierImage');
+      const renderedView = generateAlpamayoViewDataUrl(data);
+      imgEl.src = data.customImageUrl || renderedView;
+      imgEl.alt = `Glaciar Alpamayo - Año ${data.year}`;
+
+      const badge = document.getElementById('uploadFeedbackBadge');
+      if (badge) {
+        if (data.customImageUrl) {
+          badge.textContent = `✓ Guardada (${data.year})`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('selectedYearTitle').textContent = data.year;
+      document.getElementById('yearBadgeOverlay').textContent = `AÑO ${data.year}`;
+      document.getElementById('yearImageCaption').textContent = `Glaciar Alpamayo • ${data.year}`;
+      document.getElementById('yearCounterBadge').textContent = `${index + 1} / ${GLACIER_YEARS_DATA.length}`;
+      document.getElementById('selectedYearDesc').textContent = data.description;
+      document.getElementById('yearAreaStat').textContent = data.area;
+      document.getElementById('yearPerimeterStat').textContent = data.perimeter;
+    }
+
+    function stepYear(delta) {
+      const next = (currentYearIndex + delta + GLACIER_YEARS_DATA.length) % GLACIER_YEARS_DATA.length;
+      selectYear(next);
+    }
+
+    /* ==========================================================================
+       5. CUADRÍCULA DE 10 COLORES Y PESTAÑA DESPLEGABLE DE RULETA
+       ========================================================================== */
+    let isRouletteOpen = false;
+    let currentAngle = 0;
+    let isSpinning = false;
+    let lastSelectedIndex = 0;
+
+    function toggleRouletteDrawer() {
+      playToneEffect('click');
+      isRouletteOpen = !isRouletteOpen;
+      const drawer = document.getElementById('rouletteDrawer');
+      const label = document.getElementById('rouletteTabLabel');
+      const chevron = document.getElementById('rouletteTabChevron');
+      const btn = document.getElementById('rouletteTabBtn');
+
+      if (btn) btn.setAttribute('aria-expanded', String(isRouletteOpen));
+
+      if (isRouletteOpen) {
+        drawer.classList.add('open');
+        label.textContent = '▲ Ocultar Ruleta';
+        chevron.classList.add('rotate-180');
+        drawRoulette();
+      } else {
+        drawer.classList.remove('open');
+        label.textContent = '🎡 Abrir Ruleta Giratoria';
+        chevron.classList.remove('rotate-180');
+      }
+    }
+
+    function initColorCardsGrid() {
+      const grid = document.getElementById('colorCardsGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      COLOR_CHALLENGES.forEach((item, index) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => {
+          if (!isSpinning) openQuestionModal(index);
+        };
+        card.style.backgroundColor = item.hex;
+        card.style.color = item.textColor;
+
+        const spanClass = item.id === 10 ? 'col-span-3 py-5 sm:py-6' : 'aspect-[1.18/1] py-4 px-2';
+
+        card.className = `${spanClass} rounded-2xl shadow-lg hover:brightness-105 hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 flex flex-col items-center justify-center text-center border border-white/15 cursor-pointer`;
+        card.innerHTML = `
+          <span class="text-base sm:text-xl font-bold tracking-tight">${item.colorName}</span>
+          <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] mt-1.5" style="color: ${item.subTextColor};">
+            ${item.code}
+          </span>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function drawRoulette() {
+      const canvas = document.getElementById('rouletteCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      const center = size / 2;
+      const radius = center - 6;
+      const sliceAngle = (2 * Math.PI) / COLOR_CHALLENGES.length;
+
+      ctx.clearRect(0, 0, size, size);
+
+      COLOR_CHALLENGES.forEach((item, i) => {
+        const startAngle = currentAngle + i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, startAngle, endAngle);
+        ctx.closePath();
+        ctx.fillStyle = item.hex;
+        ctx.fill();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#091316';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(startAngle + sliceAngle / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = item.textColor;
+        ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`${item.id}. ${item.colorName}`, radius - 18, 5);
+        ctx.restore();
+      });
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+      isSpinning = true;
+      playToneEffect('click');
+
+      const spinDuration = 4000;
+      const extraSpins = (5 + Math.random() * 4) * 2 * Math.PI;
+      const startAngle = currentAngle;
+      const targetAngle = startAngle + extraSpins;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / spinDuration, 1);
+        const easeOut = 1 - Math.pow(1 - progress, 4);
+
+        currentAngle = startAngle + (targetAngle - startAngle) * easeOut;
+        drawRoulette();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          isSpinning = false;
+          const sliceAngle = (2 * Math.PI) / COLOR_CHALLENGES.length;
+          const pointerAngle = (3 * Math.PI) / 2;
+          const normalizedAngle = (pointerAngle - (currentAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+          const winningIndex = Math.floor(normalizedAngle / sliceAngle) % COLOR_CHALLENGES.length;
+
+          setTimeout(() => {
+            openQuestionModal(winningIndex);
+          }, 350);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    /* ==========================================================================
+       6. MODAL DE PREGUNTA (3 ALTERNATIVAS) Y ¡VICTORIA! / DERROTA
+       ========================================================================== */
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function openQuestionModal(index) {
+      playToneEffect('click');
+      lastSelectedIndex = index;
+      const item = COLOR_CHALLENGES[index];
+
+      document.getElementById('modalColorDot').style.backgroundColor = item.hex;
+      document.getElementById('modalColorName').textContent = `${item.code} • ${item.colorName}`;
+      document.getElementById('modalQuestionText').textContent = item.question;
+
+      const optionsContainer = document.getElementById('modalOptionsContainer');
+      optionsContainer.innerHTML = '';
+
+      const shuffledOptions = shuffleArray(item.options);
+      const letters = ['A', 'B', 'C'];
+
+      shuffledOptions.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => handleAnswer(opt.correct);
+        btn.className = 'w-full text-left p-4 rounded-2xl bg-[#091316] hover:bg-[#14272e] border border-white/10 hover:border-cyan-400/50 transition-all flex items-center gap-3.5 group cursor-pointer';
+        btn.innerHTML = `
+          <span class="w-8 h-8 rounded-full bg-white/10 group-hover:bg-slate-100 group-hover:text-slate-950 text-slate-200 font-bold text-xs flex items-center justify-center shrink-0 transition-colors">
+            ${letters[idx]}
+          </span>
+          <span class="text-sm sm:text-base font-medium text-slate-100">${opt.text}</span>
+        `;
+        optionsContainer.appendChild(btn);
+      });
+
+      const modal = document.getElementById('questionModal');
+      const card = document.getElementById('questionCard');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+        card.classList.add('scale-100', 'opacity-100');
+      });
+    }
+
+    function closeQuestionModal() {
+      const modal = document.getElementById('questionModal');
+      const card = document.getElementById('questionCard');
+      card.classList.remove('scale-100', 'opacity-100');
+      card.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 200);
+    }
+
+    function handleAnswer(isCorrect) {
+      closeQuestionModal();
+      setTimeout(() => {
+        showResultModal(isCorrect);
+      }, 220);
+    }
+
+    function showResultModal(isVictory) {
+      const iconContainer = document.getElementById('resultIconContainer');
+      const subtitle = document.getElementById('resultSubtitle');
+      const title = document.getElementById('resultTitle');
+      const message = document.getElementById('resultMessage');
+      const retryBtn = document.getElementById('retryBtn');
+
+      if (isVictory) {
+        playToneEffect('win');
+        retryBtn.classList.add('hidden');
+        iconContainer.className = 'w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-5 bg-emerald-500/15 text-emerald-400 border border-emerald-400/30';
+        iconContainer.innerHTML = `<svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+        subtitle.textContent = 'Respuesta Correcta';
+        subtitle.className = 'text-xs font-bold uppercase tracking-[0.25em] block mb-2 text-emerald-400';
+        title.textContent = '¡VICTORIA!';
+        message.textContent = '¡Muy bien! Respondiste correctamente sobre el Glaciar Alpamayo.';
+      } else {
+        playToneEffect('lose');
+        retryBtn.classList.remove('hidden');
+        iconContainer.className = 'w-20 h-20 rounded-full mx-auto flex items-center justify-center mb-5 bg-rose-500/15 text-rose-400 border border-rose-400/30';
+        iconContainer.innerHTML = `<svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <path d="M18 6L6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+        subtitle.textContent = 'Respuesta Incorrecta';
+        subtitle.className = 'text-xs font-bold uppercase tracking-[0.25em] block mb-2 text-rose-400';
+        title.textContent = 'DERROTA';
+        message.textContent = 'Esa alternativa no es correcta. Puedes intentar de nuevo o elegir otro color.';
+      }
+
+      const modal = document.getElementById('resultModal');
+      const card = document.getElementById('resultCard');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+        card.classList.add('scale-100', 'opacity-100');
+      });
+    }
+
+    function closeResultModal() {
+      playToneEffect('click');
+      const modal = document.getElementById('resultModal');
+      const card = document.getElementById('resultCard');
+      card.classList.remove('scale-100', 'opacity-100');
+      card.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }, 200);
+    }
+
+    function retryCurrentQuestion() {
+      closeResultModal();
+      setTimeout(() => {
+        openQuestionModal(lastSelectedIndex);
+      }, 220);
+    }
+
+    /* ==========================================================================
+       7. DECORACIÓN ALPINA, MASCOTA ARRASTRABLE CON DATOS CURIOSOS Y ARRANQUE
+       ========================================================================== */
+    const ALPAMAYO_CURIOSITIES = [
+      {
+        category: "Ríos y Cuenca",
+        title: "Afluentes y sistema hídrico",
+        text: "El deshielo de la zona del Alpamayo alimenta quebradas andinas conectadas a la cuenca del río Santa en Áncash, aportando agua dulce clave para los ecosistemas y valles."
+      },
+      {
+        category: "Localidades Cercanas",
+        title: "Pueblos y rutas en Áncash",
+        text: "Se ubica en el norte de la Cordillera Blanca, en Áncash, en la zona de influencia de localidades como Pomabamba, Caraz y los sectores de acceso a la quebrada Santa Cruz."
+      },
+      {
+        category: "Forma Piramidal",
+        title: "Escultura de hielo y nieve",
+        text: "Su característica silueta piramidal afilada está moldeada por paredes de hielo y nieve que reflejan la luz andina de forma única en la Cordillera Blanca."
+      },
+      {
+        category: "Área Protegida",
+        title: "Parque Nacional Huascarán",
+        text: "Forma parte del Parque Nacional Huascarán, declarado Reserva de Biosfera y Patrimonio Natural de la Humanidad por su biodiversidad y glaciares tropicales."
+      },
+      {
+        category: "Altitud de Cumbre",
+        title: "Gigante de alta montaña",
+        text: "Su cumbre alcanza cerca de 5,947 m s. n. m., donde el aire es frío, seco y los cambios de temperatura influyen directamente en el balance glaciar."
+      },
+      {
+        category: "Dinámica Glaciar",
+        title: "Cambios entre 2010 y 2023",
+        text: "Entre 2010 (12.82 km²) y 2023 (7.09 km²), el área registrada muestra variaciones importantes asociadas al clima y la temperatura media del entorno."
+      },
+      {
+        category: "Conservación",
+        title: "Guardianes de agua dulce",
+        text: "Los glaciares tropicales regulan el caudal en épocas secas y sostienen flora, fauna y comunidades altoandinas; cuidarlos es proteger el futuro hídrico."
+      },
+      {
+        category: "Marca del Proyecto",
+        title: "Estudio escolar • 5°t C JBG",
+        text: "Este espacio reúne el análisis del área y perímetro del Glaciar Alpamayo junto con el concurso interactivo de 10 colores. ¡Puedes arrastrar esta tarjeta a cualquier lugar!"
+      }
+    ];
+
+    let mascotFactIndex = 0;
+    let isMascotDragging = false;
+    let mascotMovedDistance = 0;
+    let mascotStartX = 0;
+    let mascotStartY = 0;
+    let mascotInitialLeft = 16;
+    let mascotInitialTop = 88;
+
+    function initFrostParticles() {
+      const container = document.getElementById('frostField');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const count = window.innerWidth < 640 ? 14 : 24;
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'frost-flake';
+        const size = (Math.random() * 3.2 + 1.6).toFixed(1);
+        const left = (Math.random() * 100).toFixed(2);
+        const duration = (Math.random() * 12 + 11).toFixed(1);
+        const delay = (Math.random() * 10).toFixed(1);
+        const driftX = ((Math.random() - 0.5) * 60).toFixed(1);
+
+        flake.style.width = `${size}px`;
+        flake.style.height = `${size}px`;
+        flake.style.left = `${left}%`;
+        flake.style.animationDuration = `${duration}s`;
+        flake.style.animationDelay = `-${delay}s`;
+        flake.style.setProperty('--drift-x', `${driftX}px`);
+        container.appendChild(flake);
+      }
+    }
+
+    function renderMascotFact() {
+      const fact = ALPAMAYO_CURIOSITIES[mascotFactIndex % ALPAMAYO_CURIOSITIES.length];
+      document.getElementById('mascotFactCategory').textContent = fact.category;
+      document.getElementById('mascotFactCounter').textContent = `${(mascotFactIndex % ALPAMAYO_CURIOSITIES.length) + 1} / ${ALPAMAYO_CURIOSITIES.length}`;
+      document.getElementById('mascotFactTitle').textContent = fact.title;
+      document.getElementById('mascotFactText').textContent = fact.text;
+    }
+
+    function toggleMascotFactCard() {
+      const card = document.getElementById('mascotFactCard');
+      if (!card) return;
+      const isHidden = card.classList.contains('hidden');
+      if (isHidden) {
+        renderMascotFact();
+        card.classList.remove('hidden');
+        playToneEffect('chime');
+      } else {
+        mascotFactIndex = (mascotFactIndex + 1) % ALPAMAYO_CURIOSITIES.length;
+        renderMascotFact();
+        playToneEffect('click');
+      }
+    }
+
+    function nextMascotFact(event) {
+      if (event) event.stopPropagation();
+      mascotFactIndex = (mascotFactIndex + 1) % ALPAMAYO_CURIOSITIES.length;
+      renderMascotFact();
+      playToneEffect('click');
+    }
+
+    function closeMascotFactCard(event) {
+      if (event) event.stopPropagation();
+      const card = document.getElementById('mascotFactCard');
+      if (card) card.classList.add('hidden');
+      playToneEffect('click');
+    }
+
+    function clampMascotPosition(left, top) {
+      const wrapper = document.getElementById('alpamayoMascotWrapper');
+      const rect = wrapper ? wrapper.getBoundingClientRect() : { width: 68, height: 68 };
+      const margin = 8;
+      const maxLeft = Math.max(margin, window.innerWidth - rect.width - margin);
+      const maxTop = Math.max(64, window.innerHeight - rect.height - 64);
+      return {
+        left: Math.min(maxLeft, Math.max(margin, left)),
+        top: Math.min(maxTop, Math.max(64, top))
+      };
+    }
+
+    function initDraggableMascot() {
+      const wrapper = document.getElementById('alpamayoMascotWrapper');
+      const handle = document.getElementById('mascotDragBtn');
+      if (!wrapper || !handle) return;
+
+      try {
+        const savedPos = JSON.parse(localStorage.getItem('alpamayo_mascot_pos') || 'null');
+        if (savedPos && typeof savedPos.left === 'number' && typeof savedPos.top === 'number') {
+          const clamped = clampMascotPosition(savedPos.left, savedPos.top);
+          wrapper.style.left = `${clamped.left}px`;
+          wrapper.style.top = `${clamped.top}px`;
+        }
+      } catch (err) {}
+
+      const onPointerDown = (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        isMascotDragging = true;
+        mascotMovedDistance = 0;
+        const rect = wrapper.getBoundingClientRect();
+        mascotStartX = e.clientX;
+        mascotStartY = e.clientY;
+        mascotInitialLeft = rect.left;
+        mascotInitialTop = rect.top;
+        wrapper.classList.add('mascot-dragging');
+        handle.setPointerCapture && handle.setPointerCapture(e.pointerId);
+      };
+
+      const onPointerMove = (e) => {
+        if (!isMascotDragging) return;
+        const dx = e.clientX - mascotStartX;
+        const dy = e.clientY - mascotStartY;
+        mascotMovedDistance = Math.hypot(dx, dy);
+
+        const nextPos = clampMascotPosition(mascotInitialLeft + dx, mascotInitialTop + dy);
+        wrapper.style.left = `${nextPos.left}px`;
+        wrapper.style.top = `${nextPos.top}px`;
+      };
+
+      const onPointerUp = (e) => {
+        if (!isMascotDragging) return;
+        isMascotDragging = false;
+        wrapper.classList.remove('mascot-dragging');
+        handle.releasePointerCapture && handle.releasePointerCapture(e.pointerId);
+
+        const rect = wrapper.getBoundingClientRect();
+        try {
+          localStorage.setItem('alpamayo_mascot_pos', JSON.stringify({ left: rect.left, top: rect.top }));
+        } catch (err) {}
+
+        if (mascotMovedDistance < 7) {
+          toggleMascotFactCard();
+        }
+      };
+
+      handle.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerup', onPointerUp);
+
+      window.addEventListener('resize', () => {
+        const rect = wrapper.getBoundingClientRect();
+        const clamped = clampMascotPosition(rect.left, rect.top);
+        wrapper.style.left = `${clamped.left}px`;
+        wrapper.style.top = `${clamped.top}px`;
+        initFrostParticles();
+      });
+    }
+
+    function bootAppOnce() {
+      try {
+        initFrostParticles();
+        initDraggableMascot();
+        initYearsSection();
+        initColorCardsGrid();
+        drawRoulette();
+      } catch (err) {}
+      startPercentageLoader();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootAppOnce);
+    } else {
+      bootAppOnce();
+    }
+
+    window.addEventListener('load', () => {
+      if (!splashCompleted && !splashTimerId) {
+        startPercentageLoader();
+      }
+    });
+  </script>
+</body>
+</html>
+```
